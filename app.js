@@ -190,7 +190,7 @@ function chrome(){const t=T();document.documentElement.lang=lang;
  $('expBtn').setAttribute('aria-label',t.exp);$('expBtn').title=t.exp;$('legend').setAttribute('aria-label',t.legend);
  $('dow').innerHTML=t.dowS.map(d=>`<span>${d}</span>`).join('');
  const n=WED_DN-todayDn();$('cdN').textContent=n>0?n:n===0?'♥':-n;$('cdT').textContent=n>0?t.cd(n):n===0?t.cdToday:t.cdAfter(-n);$('cd').title=t.cdTitle;$('cd').setAttribute('aria-label',(n>0?n+' ':'')+$('cdT').textContent+'. '+t.cdTitle);
- remBox();const b=$('banner');const msg=!S.online?t.offline:S.note==='timeout'?t.timeout:'';b.textContent=msg;b.hidden=!msg;
+ remBox();const b=$('banner');const msg=!S.online?t.offline:S.note==='timeout'?t.timeout+(S.err?' ('+S.err+')':''):'';b.textContent=msg;b.hidden=!msg;
  legend()}
 function legend(){const t=T();
  $('legend').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-cat="${esc(c.id)}" aria-pressed="${!S.hidden.has(c.id)}"><span class="dot" style="background:${okHex(c.color)}"></span>${esc(cname(c))}</button>`).join('')
@@ -421,7 +421,7 @@ async function loadCats(){const{data,error}=await sb.from('categories').select('
 async function loadAlerts(){if(!S.me)return;const{data,error}=await sb.from('alerts').select('event_id,minutes').eq('user_id',S.me);if(error)throw error;const m={};data.forEach(r=>m[r.event_id]=r.minutes);S.alerts=m;cache.save();render()}
 async function loadMembers(){const{data,error}=await sb.from('members').select('user_id,name');if(error)throw error;const m={};data.forEach(r=>m[r.user_id]=r.name);MEMBERS=m;cache.save();return m}
 let chan=null,reloadT=null;
-const loadAll=async()=>{try{await Promise.all([loadEvents(),loadCats(),loadAlerts()])}catch(e){S.note='timeout';render()}};
+const loadAll=async()=>{try{await Promise.all([loadEvents(),loadCats(),loadAlerts()])}catch(e){S.note='timeout';S.err=(e&&(e.message||e.code))||'';render()}};
 function subscribe(){if(chan)return;const later=fn=>{clearTimeout(reloadT);reloadT=setTimeout(fn,250)};
  chan=sb.channel('nas-plan').on('postgres_changes',{event:'*',schema:'public',table:'events'},()=>later(()=>loadEvents().catch(()=>{})))
   .on('postgres_changes',{event:'*',schema:'public',table:'categories'},()=>loadCats().catch(()=>{}))
@@ -432,7 +432,7 @@ function showLogin(msg){if(msg&&T()[msg])lgKey=msg;else lgKey=msg||'';msg=lgKey&
  const er=$('lgErr');er.textContent=msg||'';er.hidden=!msg;
  document.querySelectorAll('#login .lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===lang)))}
 async function enterApp(sess){S.authed=true;S.me=sess.user.id;S.email=sess.user.email||'';$('login').hidden=true;$('app').hidden=false;render();
- if(!S.online)return;try{const m=await loadMembers();if(!m[S.me]){await sb.auth.signOut();S.authed=false;return showLogin('notMember')}}catch(e){S.note='timeout';render();return}
+ if(!S.online)return;try{const m=await loadMembers();if(!m[S.me]){await sb.auth.signOut();S.authed=false;return showLogin('notMember')}}catch(e){S.note='timeout';S.err=(e&&(e.message||e.code))||'';render();return}
  await loadAll();subscribe()}
 async function signOut(){try{await sb.auth.signOut()}catch(e){}if(chan){sb.removeChannel(chan);chan=null}S.authed=false;S.me=null;S.events=[];S.alerts={};MEMBERS={};try{localStorage.removeItem('np.cache')}catch(e){}showLogin('')}
 $('lgForm').addEventListener('submit',async e=>{e.preventDefault();const t=T(),btn=$('lgB');if(!navigator.onLine)return showLogin('noNet');btn.disabled=true;

@@ -1,5 +1,5 @@
 // Naš plan — service worker: app disponibile anche offline.
-const VERSION = 'nas-plan-v1';
+const VERSION = 'nas-plan-v2';
 const SHELL = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'vendor/supabase.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
