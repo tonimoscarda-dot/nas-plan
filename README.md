@@ -19,6 +19,7 @@ Calendario condiviso di Toni e Daniela: web app installabile su iPhone e Android
 | `fonts/` | Carattere Figtree, incluso nell'app |
 | `supabase/01_schema.sql` | Tabelle, regole di sicurezza, categorie iniziali |
 | `supabase/02_members.sql` | Chi fa parte del calendario |
+| `supabase/03_import_planner.sql` | Eventi trasferiti dal planner precedente (28 eventi, categoria Salute) |
 
 ## Installazione di Supabase (una volta sola)
 
@@ -43,5 +44,4 @@ L'app sarà su `https://NOME-UTENTE.github.io/nas-plan/`.
 ## Prossime sessioni
 
 - Notifiche push degli avvisi (Web Push con Supabase Edge Function programmata)
-- Trasferimento degli eventi dal planner precedente
 - Eventuale file .apk per Android
