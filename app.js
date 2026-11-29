@@ -22,7 +22,7 @@ const L={
   tWeek:'Settimana',prevW:'Settimana precedente',nextW:'Settimana successiva',todo:'Da fare',late:'Scaduti, ancora da fare',addTask:'Compito',addEv:'Evento',newTask:'Nuovo compito',editTask:'Modifica compito',
   fDue:'Entro il',fFor:'Per chi',noCat:'Nessuna',forOther:n=>`Lo vedrà solo ${n}: dopo il salvataggio non comparirà più nella tua lista.`,forMe:'Lo vedi solo tu.',forBoth:'Lo vedete tutti e due.',
   dueTxt:dn=>`entro ${L.it.dowL[wd(dn)]} ${fDM(dn)}`,markDone:'Segna come fatto',markUndo:'Segna come da fare',doneBy:'Fatto:',delTask:'Elimina compito',delTaskQ:'Eliminare questo compito?',delTaskSub:'Sparirà per tutti quelli che lo vedono.',taskDel:'Compito eliminato',
-  tDone:'Fatto ✓',nTasks:n=>n===1?'1 compito':`${n} compiti`,
+  tDone:'Fatto ✓',fPrio:'Urgenza',prio:{1:'Bassa',2:'Media',3:'Alta'},od:n=>n===1?'Scaduto ieri':`Scaduto da ${n} giorni`,nTasks:n=>n===1?'1 compito':`${n} compiti`,
   fAlert:'Avviso (solo per te)',alertHint:'Per ora lo vedi nel riquadro «Promemoria» quando apri l’app; le notifiche sul telefono arrivano con il prossimo aggiornamento.',
   alT:[[null,'Nessun avviso'],[0,'All’inizio dell’evento'],[-10,'10 minuti prima'],[-30,'30 minuti prima'],[-60,'1 ora prima'],[-120,'2 ore prima'],[-1440,'1 giorno prima']],
   alA:[[null,'Nessun avviso'],[540,'Il giorno stesso alle 9:00'],[-900,'Il giorno prima alle 9:00'],[-2340,'2 giorni prima alle 9:00'],[-9540,'Una settimana prima alle 9:00']],
@@ -59,7 +59,7 @@ const L={
   tWeek:'Tjedan',prevW:'Prethodni tjedan',nextW:'Sljedeći tjedan',todo:'Zadaci',late:'Rok je prošao, još nije gotovo',addTask:'Zadatak',addEv:'Događaj',newTask:'Novi zadatak',editTask:'Uredi zadatak',
   fDue:'Rok',fFor:'Za koga',noCat:'Bez kategorije',forOther:n=>`Vidjet će ga samo ${n}: nakon spremanja više se neće pojaviti na tvom popisu.`,forMe:'Vidiš ga samo ti.',forBoth:'Vidite ga oboje.',
   dueTxt:dn=>`rok: ${L.hr.dowL[wd(dn)]}, ${fDM(dn)}`,markDone:'Označi kao gotovo',markUndo:'Označi kao nedovršeno',doneBy:'Gotovo:',delTask:'Izbriši zadatak',delTaskQ:'Izbrisati ovaj zadatak?',delTaskSub:'Nestat će za sve koji ga vide.',taskDel:'Zadatak je izbrisan',
-  tDone:'Gotovo ✓',nTasks:n=>`${n} ${hrPl(n,'zadatak','zadatka','zadataka')}`,
+  tDone:'Gotovo ✓',fPrio:'Hitnost',prio:{1:'Niska',2:'Srednja',3:'Visoka'},od:n=>n===1?'Rok je istekao jučer':`Rok je istekao prije ${n} ${hrPl(n,'dan','dana','dana')}`,nTasks:n=>`${n} ${hrPl(n,'zadatak','zadatka','zadataka')}`,
   fAlert:'Podsjetnik (samo za tebe)',alertHint:'Za sada ga vidiš u okviru «Podsjetnici» kad otvoriš aplikaciju; obavijesti na mobitelu stižu sa sljedećim ažuriranjem.',
   alT:[[null,'Bez podsjetnika'],[0,'Na početku događaja'],[-10,'10 minuta prije'],[-30,'30 minuta prije'],[-60,'1 sat prije'],[-120,'2 sata prije'],[-1440,'1 dan prije']],
   alA:[[null,'Bez podsjetnika'],[540,'Isti dan u 9:00'],[-900,'Dan prije u 9:00'],[-2340,'2 dana prije u 9:00'],[-9540,'Tjedan dana prije u 9:00']],
@@ -209,20 +209,23 @@ function legend(){const t=T();
 /* ---------- tasks ---------- */
 const CHECK=`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const taskVisible=tk=>!S.hidden.has(CM[tk.cat]?tk.cat:'_none');
-const tasksOn=dn=>S.tasks.filter(tk=>fromIso(tk.due)===dn&&taskVisible(tk)).sort((a,b)=>(a.done-b.done)||String(a.title).localeCompare(String(b.title)));
+const prioOf=tk=>[1,2,3].includes(tk.priority)?tk.priority:2;
+const isLate=tk=>!tk.done&&fromIso(tk.due)<todayDn();
+const showDay=tk=>isLate(tk)?todayDn():fromIso(tk.due);
+const tasksOn=dn=>S.tasks.filter(tk=>showDay(tk)===dn&&taskVisible(tk)).sort((a,b)=>(a.done-b.done)||(isLate(b)-isLate(a))||(isLate(a)&&isLate(b)?a.due.localeCompare(b.due):0)||(prioOf(b)-prioOf(a))||String(a.title).localeCompare(String(b.title)));
 const lateTasks=()=>{const td=todayDn();return S.tasks.filter(tk=>!tk.done&&fromIso(tk.due)<td&&taskVisible(tk)).sort((a,b)=>a.due.localeCompare(b.due))};
 const memberList=()=>Object.entries(MEMBERS).sort((a,b)=>(b[1]==='Toni')-(a[1]==='Toni')||a[1].localeCompare(b[1]));
 const ownerLabel=o=>o?(MEMBERS[o]||T().someone):T().who.both;
 const tAlertOf=tk=>{const a=S.talerts[tk.id];return typeof a==='number'&&isFinite(a)?a:null};
 function taskRow(tk,showDue){const t=T(),c=CM[tk.cat]?catOf(tk.cat):null,td=todayDn(),late=!tk.done&&fromIso(tk.due)<td;
- const sub=[showDue||late?t.dueTxt(fromIso(tk.due)):'',ownerLabel(tk.owner),c?cname(c):''].filter(Boolean).join(' · ');
- return`<div class="task${tk.done?' done':''}${late?' late':''}"><button type="button" class="chk" data-done="${esc(tk.id)}" aria-pressed="${!!tk.done}" aria-label="${esc((tk.done?t.markUndo:t.markDone)+': '+(tk.title||''))}"${canWrite()?'':' disabled'}><i style="--cc:${c?okHex(c.color):'var(--ink)'}">${CHECK}</i></button><button type="button" class="tb" data-task="${esc(tk.id)}"><span class="t">${esc(tk.title||'—')}${tAlertOf(tk)!==null?`<span title="${t.alertOn}">${BELL}</span>`:''}</span><span class="s">${esc(sub)}</span></button></div>`}
+ const sub=[showDue||late?t.dueTxt(fromIso(tk.due)):'',ownerLabel(tk.owner),c?cname(c):''].filter(Boolean).join(' · ');const p=prioOf(tk);
+ const pills=(late?`<span class="pr od">${esc(t.od(td-fromIso(tk.due)))}</span>`:'')+(tk.done?'':`<span class="pr p${p}">${esc(t.prio[p])}</span>`);
+ return`<div class="task${tk.done?' done':''}${late?' late':''}"><button type="button" class="chk" data-done="${esc(tk.id)}" aria-pressed="${!!tk.done}" aria-label="${esc((tk.done?t.markUndo:t.markDone)+': '+(tk.title||''))}"${canWrite()?'':' disabled'}><i style="--cc:${c?okHex(c.color):'var(--ink)'}">${CHECK}</i></button><button type="button" class="tb" data-task="${esc(tk.id)}"><span class="t">${esc(tk.title||'—')}${tAlertOf(tk)!==null?`<span title="${t.alertOn}">${BELL}</span>`:''}</span><span class="s">${pills}${esc(sub)}</span></button></div>`}
 async function toggleDone(id){const tk=S.tasks.find(x=>x.id===id);if(!tk)return;if(!canWrite())return toast(T().offline);const done=!tk.done;
  tk.done=done;tk.doneAt=done?Date.now():0;tk.doneBy=done?S.me:null;render();if(done)toast(T().tDone);
  const{error}=await sb.from('tasks').update({done,done_at:done?new Date().toISOString():null,done_by:done?S.me:null}).eq('id',id);
  if(error){tk.done=!done;render();toast(errMsg(error))}else cache.save()}
 function week(anim){const t=T(),ws=S.wk,td=todayDn();$('wTitle').textContent=fDM(ws)+' – '+fD(ws+6);let h='';
- if(ws<=td&&td<=ws+6){const lt=lateTasks().filter(tk=>fromIso(tk.due)<ws);if(lt.length)h+=`<div class="wday late"><h3>${t.late}</h3>${lt.map(tk=>taskRow(tk,true)).join('')}</div>`}
  const evs=range(ws,ws+6);
  for(let d=ws;d<=ws+6;d++){const list=tasksOn(d);const ne=evs.filter(o=>o.s<=d&&o.e>=d).length;const hol=!S.hidden.has('_hol')&&holOf(d);
   h+=`<div class="wday${d===td?' today':''}"><h3>${esc(cap(t.dowL[wd(d)]))} <small>${fDM(d)}</small>${canWrite()?`<button type="button" class="wadd" data-addtask="${d}">+ ${t.addTask}</button>`:''}</h3>`
@@ -236,7 +239,7 @@ async function setTaskAlert(id,val){if(!sb||!S.me)return;const had=S.talerts[id]
  else{S.talerts[id]=val;const{error}=await sb.from('task_alerts').upsert({user_id:S.me,task_id:id,minutes:val});if(error)throw error}
  cache.save()}
 function openTask(id,preDn){const t=T();const tk=id?S.tasks.find(x=>x.id===id):null;if(id&&!tk)return;
- const d=tk||{title:'',due:iso(preDn??todayDn()),owner:S.me,cat:'_none',notes:''};const ro=!canWrite();const dis=ro?' disabled':'';
+ const d=tk||{title:'',due:iso(preDn??todayDn()),owner:S.me,cat:'_none',notes:'',priority:2};const ro=!canWrite();const dis=ro?' disabled':'';
  const catOpts=[{id:'_none',it:t.noCat,hr:t.noCat,color:null}].concat(CATS).map(c=>`<label><input type="radio" name="cat" value="${esc(c.id)}"${(c.id===(CM[d.cat]?d.cat:'_none'))?' checked':''}${dis}>${c.color?`<span class="dot" style="background:${okHex(c.color)}"></span>`:''}${esc(c.id==='_none'?t.noCat:cname(c))}</label>`).join('');
  const owners=memberList().map(([uid,n])=>[uid,n]).concat([['',t.who.both]]);
  const whoOpts=owners.map(([v,n])=>`<label><input type="radio" name="owner" value="${esc(v)}"${(d.owner||'')===v?' checked':''}${dis}>${esc(n)}</label>`).join('');
@@ -247,6 +250,7 @@ function openTask(id,preDn){const t=T();const tk=id?S.tasks.find(x=>x.id===id):n
   <div><label for="kT">${t.fTitle}</label><input type="text" id="kT" name="title" maxlength="140" value="${esc(d.title)}" autocomplete="off"${tk?'':' autofocus'}${dis}></div>
   <div><label for="kD">${t.fDue}</label><input type="date" id="kD" name="due" value="${esc(d.due)}"${dis}></div>
   <div><span class="flab">${t.fFor}</span><div class="segf">${whoOpts}</div><p class="hint" id="kWho"></p></div>
+  <div><span class="flab">${t.fPrio}</span><div class="segf">${[1,2,3].map(v=>`<label><input type="radio" name="prio" value="${v}"${prioOf(d)===v?' checked':''}${dis}>${t.prio[v]}</label>`).join('')}</div></div>
   <div><span class="flab">${t.fCat}</span><div class="cats">${catOpts}</div></div>
   ${S.me&&sb?`<div><label for="kAl">${t.fAlert}</label><select id="kAl" name="alert"${dis}>${alertOpts(true,tk?tAlertOf(tk):null)}</select></div>`:''}
   <div><label for="kN">${t.fNotes}</label><textarea id="kN" name="notes" maxlength="4000"${dis}>${esc(d.notes||'')}</textarea></div>
@@ -257,13 +261,13 @@ function openTask(id,preDn){const t=T();const tk=id?S.tasks.find(x=>x.id===id):n
  f.addEventListener('change',e=>{if(e.target.name==='owner')whoHint()});
  f.addEventListener('submit',async e=>{e.preventDefault();if(ro)return;const err=$('kErr');const show=m=>{err.textContent=m;err.hidden=false};const E=f.elements;
   const ownerV=(f.querySelector('input[name=owner]:checked')||{}).value||'';
-  const row={title:E.title.value.trim(),due:E.due.value,owner:ownerV||null,cat:(()=>{const v=(f.querySelector('input[name=cat]:checked')||{}).value;return v&&v!=='_none'?v:null})(),notes:E.notes.value.trim()};
+  const row={title:E.title.value.trim(),due:E.due.value,owner:ownerV||null,cat:(()=>{const v=(f.querySelector('input[name=cat]:checked')||{}).value;return v&&v!=='_none'?v:null})(),notes:E.notes.value.trim(),priority:Number((f.querySelector('input[name=prio]:checked')||{}).value||2)};
   if(!row.title)return show(t.eTitle);if(isNaN(fromIso(row.due)))return show(t.fDue+'?');if(!canWrite())return show(t.offline);
   const alEl=E.alert;const alV=alEl?(alEl.value===''?null:Number(alEl.value)):undefined;const btn=f.querySelector('[type=submit]');btn.disabled=true;
   try{let tid;if(tk){tid=tk.id;const{error}=await sb.from('tasks').update(row).eq('id',tk.id);if(error)throw error}
    else{tid=uuid();const{error}=await sb.from('tasks').insert({id:tid,...row});if(error)throw error}
    if(alV!==undefined&&(!row.owner||row.owner===S.me)){try{await setTaskAlert(tid,alV)}catch(x2){}}
-   await loadTasks();const dd=fromIso(row.due);S.sel=dd;S.wk=dd-wd(dd);closeSheet();toast(t.saved);render()}
+   await loadTasks();const dd=Math.max(fromIso(row.due),todayDn());S.sel=dd;S.wk=dd-wd(dd);closeSheet();toast(t.saved);render()}
   catch(x){btn.disabled=false;show(errMsg(x))}});
  f.addEventListener('click',async e=>{if(e.target.closest('[data-close]'))return closeSheet();
   if(e.target.id==='kDel'){if(!await ask(t.delTaskQ,t.delTaskSub,t.delYes))return;
@@ -288,9 +292,9 @@ function month(anim){const t=T(),y=S.y,m=S.m;$('mTitle').textContent=t.mt(m,y);
    const cls=['day',dm!==m?'out':'',i===6?'sun':'',hol?'hol':'',d===td?'today':'',d===S.sel?'sel':'',d===WED_DN?'wed':''].join(' ');
    cells+=`<button type="button" class="${cls}" data-d="${d}" aria-label="${esc(fLong(d)+(hol?' · '+hol:'')+(cnt?' · '+t.dayOf(cnt):'')+(ntk?' · '+t.nTasks(ntk):''))}"${d===S.sel?' aria-current="date"':''}><span class="n">${dd}</span></button>`}
   let lay='';for(const b of bars){const c=catOf(b.o.ev.cat).color;lay+=`<div class="bar${b.o.s<ws?' cl':''}${b.o.e>ws+6?' cr':''}" style="grid-column:${b.cs+1}/${b.ce+2};grid-row:${b.L+1};background:${okHex(c)};color:${inkOn(c)}">${esc((b.o.ev.allDay===false&&b.o.ev.t1&&wide&&b.o.s>=ws?b.o.ev.t1+' ':'')+(b.o.ev.title||''))}</div>`}
-  for(let i=0;i<7;i++){const x=extra[i];const nt=tasksOn(ws+i).filter(tk=>!tk.done).length;if(!x.length&&!nt)continue;
-   if(wide)lay+=`<div class="more" style="grid-column:${i+1};grid-row:${maxL+1}">${x.length?'+'+x.length:''}${x.length&&nt?' · ':''}${nt?'☐ '+nt:''}</div>`;
-   else lay+=`<div class="dots" style="grid-column:${i+1};grid-row:${maxL+1}">${x.slice(0,nt?2:3).map(o=>`<i style="background:${okHex(catOf(o.ev.cat).color)}"></i>`).join('')}${x.length>(nt?2:3)?'+':''}${nt?'<i class="sq"></i>':''}</div>`}
+  for(let i=0;i<7;i++){const x=extra[i];const tko=tasksOn(ws+i).filter(tk=>!tk.done),nt=tko.length,urg=tko.some(tk=>isLate(tk)||prioOf(tk)===3);if(!x.length&&!nt)continue;
+   if(wide)lay+=`<div class="more" style="grid-column:${i+1};grid-row:${maxL+1}">${x.length?'+'+x.length:''}${x.length&&nt?' · ':''}${nt?(urg?'❗':'☐ ')+nt:''}</div>`;
+   else lay+=`<div class="dots" style="grid-column:${i+1};grid-row:${maxL+1}">${x.slice(0,nt?2:3).map(o=>`<i style="background:${okHex(catOf(o.ev.cat).color)}"></i>`).join('')}${x.length>(nt?2:3)?'+':''}${nt?`<i class="sq${urg?' u':''}"></i>`:''}</div>`}
   html+=`<div class="wk" style="--h:${h}px;--lane:${lane}px"><div class="cells">${cells}</div><div class="lay">${lay}</div></div>`}
  const g=$('grid');g.innerHTML=html;if(anim){$('cal').classList.remove('slide-l','slide-r');void $('cal').offsetWidth;$('cal').classList.add(anim)}
  dayPanel()}
@@ -501,7 +505,7 @@ async function saveCat(id,c){if(!canWrite())throw{code:'offline'};const{error}=a
 async function loadEvents(){const{data,error}=await sb.from('events').select('*').order('start_date');if(error)throw error;S.events=data.map(fromRow);S.loaded=true;S.note='';cache.save();render()}
 async function loadCats(){const{data,error}=await sb.from('categories').select('*');if(error)throw error;const m={};data.forEach(r=>m[r.id]={it:r.it,hr:r.hr,color:r.color,order:r.sort,deleted:r.deleted});S.dbCats=m;cache.save();render()}
 async function loadAlerts(){if(!S.me)return;const{data,error}=await sb.from('alerts').select('event_id,minutes').eq('user_id',S.me);if(error)throw error;const m={};data.forEach(r=>m[r.event_id]=r.minutes);S.alerts=m;cache.save();render()}
-const fromTask=r=>({id:r.id,title:r.title,due:r.due,owner:r.owner||null,cat:r.cat||'_none',notes:r.notes||'',done:!!r.done,doneAt:Date.parse(r.done_at)||0,doneBy:r.done_by,
+const fromTask=r=>({id:r.id,title:r.title,due:r.due,priority:r.priority||2,owner:r.owner||null,cat:r.cat||'_none',notes:r.notes||'',done:!!r.done,doneAt:Date.parse(r.done_at)||0,doneBy:r.done_by,
  createdBy:r.created_by,createdAt:Date.parse(r.created_at)||0,updatedBy:r.updated_by,updatedAt:Date.parse(r.updated_at)||0});
 async function loadTasks(){const{data,error}=await sb.from('tasks').select('*').order('due');if(error)throw error;S.tasks=data.map(fromTask);cache.save();render()}
 async function loadTaskAlerts(){if(!S.me)return;const{data,error}=await sb.from('task_alerts').select('task_id,minutes').eq('user_id',S.me);if(error)throw error;const m={};data.forEach(r=>m[r.task_id]=r.minutes);S.talerts=m;cache.save();render()}
