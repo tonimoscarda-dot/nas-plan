@@ -19,6 +19,8 @@ Calendario condiviso di Toni e Daniela: web app installabile su iPhone e Android
 | `fonts/` | Carattere Figtree, incluso nell'app |
 | `supabase/01_schema.sql` | Tabelle, regole di sicurezza, categorie iniziali |
 | `supabase/02_members.sql` | Chi fa parte del calendario |
+| `supabase/04_controllo.sql` | Permessi e controllo dello stato del database |
+| `supabase/05_tasks.sql` | Compiti (cose da fare entro un giorno) e loro avvisi |
 | `supabase/03_import_planner.sql` | Eventi trasferiti dal planner precedente (28 eventi, categoria Salute) |
 
 ## Installazione di Supabase (una volta sola)
