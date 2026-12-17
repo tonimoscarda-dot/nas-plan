@@ -22,6 +22,7 @@ Calendario condiviso di Toni e Daniela: web app installabile su iPhone e Android
 | `supabase/04_controllo.sql` | Permessi e controllo dello stato del database |
 | `supabase/05_tasks.sql` | Compiti (cose da fare entro un giorno) e loro avvisi |
 | `supabase/06_urgenza.sql` | Urgenza dei compiti: bassa, media, alta |
+| `supabase/07_compiti_in_sospeso.sql` | Scadenza dei compiti a giorno, a settimana o senza data («In sospeso») |
 | `supabase/03_import_planner.sql` | Eventi trasferiti dal planner precedente (28 eventi, categoria Salute) |
 
 ## Installazione di Supabase (una volta sola)

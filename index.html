@@ -214,7 +214,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wday .wadd{border:0;background:transparent;color:var(--mute);font-weight:700;font-size:14px;min-height:40px;padding:0 4px;margin-left:auto}
 .wday .wev{font-size:13.5px;color:var(--mute);padding:0 0 4px}
 .task{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);min-height:54px}
-.wday h3+.task,.wday .wev+.task,.tasks .task:first-child{border-top:0}
+.wday h3+.task,.wday .wev+.task,.tasks .task:first-child,.wday>.task:first-child{border-top:0}
 .chk{flex:none;width:44px;height:44px;border:0;background:transparent;display:grid;place-items:center;padding:0;margin-left:-6px}
 .chk i{width:26px;height:26px;border-radius:8px;border:2.5px solid var(--cc,var(--mute));display:grid;place-items:center;background:transparent}
 .chk svg{opacity:0}
@@ -233,6 +233,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pr.od{background:var(--hol);color:#fff}
 .task.late{background:color-mix(in srgb,var(--hol) 7%,transparent);border-radius:12px;margin:2px -6px;padding:0 6px}
 .dots .sq.u{box-shadow:inset 0 0 0 2px var(--hol);background:var(--hol)}
+.inair{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:1px dashed var(--line);background:var(--card);border-radius:16px;padding:0 14px;margin-bottom:10px;font-weight:700;font-size:16px;color:var(--ink)}
+.inair svg{color:var(--sea)}
+.inair b{margin-left:auto;min-width:30px;height:30px;border-radius:999px;background:var(--soft);display:grid;place-items:center;font-size:15px}
+.wkbox{background:color-mix(in srgb,var(--focus) 8%,var(--card))}
 .dots .sq{width:9px;height:9px;border-radius:2px;background:transparent;box-shadow:inset 0 0 0 2px var(--ink)}
 
 body:has(.login:not([hidden])){padding-bottom:0}
