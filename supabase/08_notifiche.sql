@@ -64,6 +64,11 @@ alter table public.app_secrets enable row level security;
 
 grant select, insert, update, delete on public.push_subscriptions, public.notify_prefs to authenticated;
 grant insert on public.notify_queue to authenticated;
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.app_secrets, public.sent_log, public.notify_queue,
+  public.push_subscriptions, public.notify_prefs, public.events, public.alerts, public.tasks,
+  public.task_alerts, public.members, public.categories to service_role;
+grant usage, select on all sequences in schema public to service_role;
 
 -- 5. Avvisa l'altra persona quando un evento «Insieme» viene aggiunto o cambiato
 create or replace function public.queue_event_change()
