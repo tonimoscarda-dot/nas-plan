@@ -466,13 +466,16 @@ async function saveSub(sub){const j=sub.toJSON();const{error}=await sb.from('pus
 async function loadPrefs(){try{const{data}=await sb.from('notify_prefs').select('*').eq('user_id',S.me).maybeSingle();if(data)NP={...NP,...data}}catch(e){}if(NP.lang!==lang)savePrefs({})}
 async function savePrefs(ch){NP={...NP,...ch,lang};try{await sb.from('notify_prefs').upsert({user_id:S.me,lang,morning:NP.morning,partner_events:NP.partner_events,assigned_tasks:NP.assigned_tasks,updated_at:new Date().toISOString()})}catch(e){}}
 async function syncPush(){if(!sb||!S.me||!S.online)return;const sub=await currentSub();if(sub&&Notification.permission==='granted'){try{await saveSub(sub)}catch(e){}}loadPrefs()}
-async function enablePush(){const t=T();
+async function enablePush(){const t=T();let step='0';
  if(!('Notification' in window))return t.nUnsup;
  const perm=await Notification.requestPermission();if(perm!=='granted')return t.nDenied;
  try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
-  if(!sub){const C=window.NAS_PLAN_CONFIG;const r=await fetch(C.url+'/functions/v1/send-reminders?key=1',{headers:{apikey:C.key}});const j=await r.json();if(!j.publicKey)throw new Error('no key');
-   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(j.publicKey)})}
-  await saveSub(sub);await savePrefs({});return ''}catch(e){return t.nErr}}
+  step='1';
+  if(!sub){const C=window.NAS_PLAN_CONFIG;let r,j={};
+   try{r=await fetch(C.url+'/functions/v1/send-reminders?key=1',{headers:{apikey:C.key}});j=await r.json().catch(()=>({}))}catch(x){throw new Error('1 · rete: '+(x.message||x))}
+   if(!r.ok||!j.publicKey)throw new Error('1 · funzione '+r.status+(j.error?': '+j.error:j.message?': '+j.message:j.msg?': '+j.msg:''));
+   step='2';sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(j.publicKey)})}
+  step='3';await saveSub(sub);await savePrefs({});return ''}catch(e){const m=String(e&&e.message||e);return t.nErr+' ('+(/^\d ·/.test(m)?m:step+' · '+(e&&e.name&&e.name!=='Error'?e.name+': ':'')+m)+')'}}
 async function disablePush(){const sub=await currentSub();if(!sub)return;const ep=sub.endpoint;try{await sub.unsubscribe()}catch(e){}try{await sb.from('push_subscriptions').delete().eq('endpoint',ep)}catch(e){}}
 async function pushPanel(){const t=T(),el=$('nBox');if(!el)return;
  if(isIOS&&!standalone()){el.innerHTML=`<h4>${t.nT}</h4><p class="meta">${t.nIOS}</p>`;return}
