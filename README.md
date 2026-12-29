@@ -23,6 +23,9 @@ Calendario condiviso di Toni e Daniela: web app installabile su iPhone e Android
 | `supabase/05_tasks.sql` | Compiti (cose da fare entro un giorno) e loro avvisi |
 | `supabase/06_urgenza.sql` | Urgenza dei compiti: bassa, media, alta |
 | `supabase/07_compiti_in_sospeso.sql` | Scadenza dei compiti a giorno, a settimana o senza data («In sospeso») |
+| `supabase/08_notifiche.sql` | Notifiche push: telefoni, preferenze, coda, avvisi all'altra persona |
+| `supabase/functions/send-reminders/index.ts` | Funzione che ogni minuto invia le notifiche push |
+| `supabase/09_cron.sql` | Avvia il controllo degli avvisi ogni minuto |
 | `supabase/03_import_planner.sql` | Eventi trasferiti dal planner precedente (28 eventi, categoria Salute) |
 
 ## Installazione di Supabase (una volta sola)
@@ -45,7 +48,16 @@ L'app sarà su `https://NOME-UTENTE.github.io/nas-plan/`.
 - **iPhone:** apri l'indirizzo in **Safari** → Condividi → **Aggiungi alla schermata Home**.
 - **Android:** apri l'indirizzo in **Chrome** → menu ⋮ → **Installa app** (oppure dal menu ☰ dell'app → «Installa l'app»).
 
+## Notifiche push (una volta sola)
+
+1. **SQL Editor**: esegui `supabase/08_notifiche.sql`.
+2. **Edge Functions → Deploy a new function → Via Editor**: nome `send-reminders`, incolla `supabase/functions/send-reminders/index.ts`, premi **Deploy**.
+3. Nei dettagli della funzione disattiva **Verify JWT** (la funzione controlla da sola la secret key).
+4. **SQL Editor**: in `supabase/09_cron.sql` metti la tua Secret key (`sb_secret_…`) al posto di `INCOLLA_QUI_LA_SECRET_KEY` ed eseguilo.
+5. Nell'app: menu ☰ → **Attiva le notifiche** → **Invia una notifica di prova**. Su iPhone serve l'app installata sulla schermata Home (iOS 16.4 o successivo).
+
+La funzione crea da sola le chiavi VAPID al primo avvio e le salva nella tabella `app_secrets`.
+
 ## Prossime sessioni
 
-- Notifiche push degli avvisi (Web Push con Supabase Edge Function programmata)
 - Eventuale file .apk per Android

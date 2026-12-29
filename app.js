@@ -27,7 +27,12 @@ const L={
   dueWeekTxt:ws=>`entro la settimana ${fDM(ws)} – ${fDM(ws+6)}`,noDue:'senza data',moved:ws=>`spostato dalla settimana del ${fDM(ws)}`,doneList:'Fatti',
   alW:[[null,'Nessun avviso'],[540,'Lunedì di quella settimana alle 9:00'],[6300,'Venerdì di quella settimana alle 9:00']],
   tDone:'Fatto ✓',fPrio:'Urgenza',prio:{1:'Bassa',2:'Media',3:'Alta'},od:n=>n===1?'Scaduto ieri':`Scaduto da ${n} giorni`,nTasks:n=>n===1?'1 compito':`${n} compiti`,
-  fAlert:'Avviso (solo per te)',alertHint:'Per ora lo vedi nel riquadro «Promemoria» quando apri l’app; le notifiche sul telefono arrivano con il prossimo aggiornamento.',
+  nT:'Notifiche su questo telefono',nOn:'Attiva le notifiche',nOff:'Disattiva su questo telefono',nActive:'Attive su questo telefono.',nInactive:'Non ancora attive su questo telefono.',
+  nDenied:'Le notifiche sono bloccate: sbloccale nelle impostazioni del telefono per Naš plan, poi riprova.',nUnsup:'Questo browser non supporta le notifiche.',
+  nIOS:'Su iPhone le notifiche funzionano solo con l’app installata: in Safari tocca Condividi → «Aggiungi alla schermata Home», poi apri Naš plan dall’icona.',
+  nTest:'Invia una notifica di prova',nTestSent:'Prova inviata: arriverà entro un minuto.',nMorning:'Riepilogo del mattino (7:30)',nPartner:'Eventi «Insieme» dell’altra persona',nAssigned:'Compiti assegnati a me',
+  nErr:'Non è stato possibile attivare le notifiche. Riprova.',nWork:'Un momento…',nExtra:'Notifiche extra',
+  fAlert:'Avviso (solo per te)',alertHint:'Arriva come notifica sui telefoni dove le notifiche sono attive (menu ☰ → Notifiche) e compare anche nel riquadro «Promemoria».',
   alT:[[null,'Nessun avviso'],[0,'All’inizio dell’evento'],[-10,'10 minuti prima'],[-30,'30 minuti prima'],[-60,'1 ora prima'],[-120,'2 ore prima'],[-1440,'1 giorno prima']],
   alA:[[null,'Nessun avviso'],[540,'Il giorno stesso alle 9:00'],[-900,'Il giorno prima alle 9:00'],[-2340,'2 giorni prima alle 9:00'],[-9540,'Una settimana prima alle 9:00']],
   remT:'Promemoria',remX:'Nascondi questo promemoria',alertOn:'Avviso attivo',
@@ -68,7 +73,12 @@ const L={
   dueWeekTxt:ws=>`do kraja tjedna ${fDM(ws)} – ${fDM(ws+6)}`,noDue:'bez roka',moved:ws=>`prebačeno iz tjedna ${fDM(ws)}`,doneList:'Gotovo',
   alW:[[null,'Bez podsjetnika'],[540,'Ponedjeljak tog tjedna u 9:00'],[6300,'Petak tog tjedna u 9:00']],
   tDone:'Gotovo ✓',fPrio:'Hitnost',prio:{1:'Niska',2:'Srednja',3:'Visoka'},od:n=>n===1?'Rok je istekao jučer':`Rok je istekao prije ${n} ${hrPl(n,'dan','dana','dana')}`,nTasks:n=>`${n} ${hrPl(n,'zadatak','zadatka','zadataka')}`,
-  fAlert:'Podsjetnik (samo za tebe)',alertHint:'Za sada ga vidiš u okviru «Podsjetnici» kad otvoriš aplikaciju; obavijesti na mobitelu stižu sa sljedećim ažuriranjem.',
+  nT:'Obavijesti na ovom mobitelu',nOn:'Uključi obavijesti',nOff:'Isključi na ovom mobitelu',nActive:'Uključene na ovom mobitelu.',nInactive:'Još nisu uključene na ovom mobitelu.',
+  nDenied:'Obavijesti su blokirane: odblokiraj ih u postavkama mobitela za Naš plan pa pokušaj ponovno.',nUnsup:'Ovaj preglednik ne podržava obavijesti.',
+  nIOS:'Na iPhoneu obavijesti rade samo s instaliranom aplikacijom: u Safariju dodirni Dijeli → «Dodaj na početni zaslon», zatim otvori Naš plan preko ikone.',
+  nTest:'Pošalji probnu obavijest',nTestSent:'Proba je poslana: stići će unutar minute.',nMorning:'Jutarnji pregled (7:30)',nPartner:'Događaji «Zajedno» druge osobe',nAssigned:'Zadaci dodijeljeni meni',
+  nErr:'Uključivanje obavijesti nije uspjelo. Pokušaj ponovno.',nWork:'Trenutak…',nExtra:'Dodatne obavijesti',
+  fAlert:'Podsjetnik (samo za tebe)',alertHint:'Stiže kao obavijest na mobitelima na kojima su obavijesti uključene (izbornik ☰ → Obavijesti) i pojavljuje se u okviru «Podsjetnici».',
   alT:[[null,'Bez podsjetnika'],[0,'Na početku događaja'],[-10,'10 minuta prije'],[-30,'30 minuta prije'],[-60,'1 sat prije'],[-120,'2 sata prije'],[-1440,'1 dan prije']],
   alA:[[null,'Bez podsjetnika'],[540,'Isti dan u 9:00'],[-900,'Dan prije u 9:00'],[-2340,'2 dana prije u 9:00'],[-9540,'Tjedan dana prije u 9:00']],
   remT:'Podsjetnici',remX:'Sakrij ovaj podsjetnik',alertOn:'Podsjetnik je uključen',
@@ -447,6 +457,35 @@ function openCats(){const t=T();
   const next={it:row.querySelector('.itn').value.trim()||c.it,hr:row.querySelector('.hrn').value.trim()||c.hr,color:okHex(row.querySelector('input[type=color]').value),order:c.order};
   try{await saveCat(id,next);S.dbCats[id]=next;render();if(e.target.type==='color')openCats()}catch(x){toast(errMsg(x))}}}
 
+/* ---------- push notifications ---------- */
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let NP={morning:true,partner_events:true,assigned_tasks:true,lang:null};
+const b64uToBytes=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/');const p=t+'='.repeat((4-t.length%4)%4);return Uint8Array.from(atob(p),c=>c.charCodeAt(0))};
+async function currentSub(){if(!pushOK())return null;try{const reg=await navigator.serviceWorker.getRegistration();return reg?await reg.pushManager.getSubscription():null}catch(e){return null}}
+async function saveSub(sub){const j=sub.toJSON();const{error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,user_id:S.me,p256dh:j.keys.p256dh,auth:j.keys.auth,device:(navigator.userAgent||'').slice(0,120)});if(error)throw error}
+async function loadPrefs(){try{const{data}=await sb.from('notify_prefs').select('*').eq('user_id',S.me).maybeSingle();if(data)NP={...NP,...data}}catch(e){}if(NP.lang!==lang)savePrefs({})}
+async function savePrefs(ch){NP={...NP,...ch,lang};try{await sb.from('notify_prefs').upsert({user_id:S.me,lang,morning:NP.morning,partner_events:NP.partner_events,assigned_tasks:NP.assigned_tasks,updated_at:new Date().toISOString()})}catch(e){}}
+async function syncPush(){if(!sb||!S.me||!S.online)return;const sub=await currentSub();if(sub&&Notification.permission==='granted'){try{await saveSub(sub)}catch(e){}}loadPrefs()}
+async function enablePush(){const t=T();
+ if(!('Notification' in window))return t.nUnsup;
+ const perm=await Notification.requestPermission();if(perm!=='granted')return t.nDenied;
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub){const C=window.NAS_PLAN_CONFIG;const r=await fetch(C.url+'/functions/v1/send-reminders?key=1',{headers:{apikey:C.key}});const j=await r.json();if(!j.publicKey)throw new Error('no key');
+   sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(j.publicKey)})}
+  await saveSub(sub);await savePrefs({});return ''}catch(e){return t.nErr}}
+async function disablePush(){const sub=await currentSub();if(!sub)return;const ep=sub.endpoint;try{await sub.unsubscribe()}catch(e){}try{await sb.from('push_subscriptions').delete().eq('endpoint',ep)}catch(e){}}
+async function pushPanel(){const t=T(),el=$('nBox');if(!el)return;
+ if(isIOS&&!standalone()){el.innerHTML=`<h4>${t.nT}</h4><p class="meta">${t.nIOS}</p>`;return}
+ if(!pushOK()){el.innerHTML=`<h4>${t.nT}</h4><p class="hint">${t.nUnsup}</p>`;return}
+ const sub=await currentSub();const on=!!sub&&Notification.permission==='granted';const denied=Notification.permission==='denied';
+ el.innerHTML=`<h4>${t.nT}</h4><p class="hint" id="nStatus">${denied?t.nDenied:on?t.nActive:t.nInactive}</p>
+  <button type="button" class="btn${on?' alt':''}" id="nToggle">${on?t.nOff:t.nOn}</button>
+  ${on?`<button type="button" class="btn alt" id="nTestB">${t.nTest}</button>
+  <p class="flab" style="margin:6px 0 0">${t.nExtra}</p>
+  <label class="sw">${t.nMorning}<input type="checkbox" id="nMorning"${NP.morning?' checked':''}></label>
+  <label class="sw">${t.nPartner}<input type="checkbox" id="nPartner"${NP.partner_events?' checked':''}></label>
+  <label class="sw">${t.nAssigned}<input type="checkbox" id="nAssigned"${NP.assigned_tasks?' checked':''}></label>`:''}`}
+
 /* ---------- menu ---------- */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -455,10 +494,16 @@ function openExport(){const t=T();const mName=t.mt(S.m,S.y);
  openSheet(`<div class="sh"><button type="button" data-close>${t.close}</button><h3>${t.expT}</h3></div><div class="sb">
  ${inst}
  <button type="button" class="exp" id="xPdf"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path d="M8 3h14l8 8v20a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#E0559B"/><path d="M22 3v8h8" fill="#F6A9CF"/><path d="M11 20h14M11 25h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><span><b>${t.pdfB}</b><span>${esc(t.pdfS(mName))}</span></span></button>
+ <div class="nbox" id="nBox"></div>
  <p class="hint" style="margin:6px 2px 0">${esc(t.outS(S.email||'—'))}</p>
  <button type="button" class="danger" id="xOut">${t.out}</button>
  </div>`,false);
+ pushPanel();
+ $('sheet').onchange=e=>{const m={nMorning:'morning',nPartner:'partner_events',nAssigned:'assigned_tasks'}[e.target.id];if(m&&S.online)savePrefs({[m]:e.target.checked})};
  $('sheet').onclick=async e=>{if(e.target.closest('[data-close]'))return closeSheet();if(e.target.closest('#xPdf'))return savePdf();
+  if(e.target.closest('#nToggle')){if(!S.online)return toast(t.offline);const b=e.target.closest('#nToggle');const on=b.textContent===t.nOff;b.disabled=true;b.textContent=t.nWork;
+   if(on){await disablePush();pushPanel()}else{const err=await enablePush();await pushPanel();if(err){const st=$('nStatus');if(st)st.textContent=err}}return}
+  if(e.target.closest('#nTestB')){if(!S.online)return toast(t.offline);const{error}=await sb.from('notify_queue').insert({user_id:S.me,kind:'test'});toast(error?t.saveErr:t.nTestSent);return}
   if(e.target.closest('#xInst')&&deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(x){}deferredInstall=null;return closeSheet()}
   if(e.target.closest('#xOut')){if(!await ask(t.outQ,t.outSub,t.out))return;closeSheet();await signOut()}}}
 async function deliver(filename,blob){const t=T();const file=new File([blob],filename,{type:blob.type});
@@ -499,7 +544,7 @@ async function savePdf(){const t=T(),y=S.y,m=S.m;try{await document.fonts.ready}
  const fn=(lang==='hr'?'nas-plan-':'il-nostro-piano-')+y+'-'+p2(m+1)+'.pdf';deliver(fn,new Blob(chunks,{type:'application/pdf'}))}
 
 /* ---------- interactions ---------- */
-document.querySelector('#app .lang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lang=b.dataset.l;ls.set('np.lang',lang);render()});
+document.querySelector('#app .lang').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lang=b.dataset.l;ls.set('np.lang',lang);render();if(S.authed&&S.online&&sb)savePrefs({})});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;ls.set('np.view',S.view);render()});
 $('legend').addEventListener('click',e=>{if(e.target.closest('#catsBtn'))return openCats();const b=e.target.closest('[data-cat]');if(!b)return;const id=b.dataset.cat;
  S.hidden.has(id)?S.hidden.delete(id):S.hidden.add(id);ls.set('np.hidden',JSON.stringify([...S.hidden]));render()});
@@ -559,7 +604,7 @@ function showLogin(msg){if(msg&&T()[msg])lgKey=msg;else lgKey=msg||'';msg=lgKey&
  document.querySelectorAll('#login .lang button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===lang)))}
 async function enterApp(sess){S.authed=true;S.me=sess.user.id;S.email=sess.user.email||'';$('login').hidden=true;$('app').hidden=false;render();
  if(!S.online)return;try{const m=await loadMembers();if(!m[S.me]){await sb.auth.signOut();S.authed=false;return showLogin('notMember')}}catch(e){S.note='timeout';S.err=(e&&(e.message||e.code))||'';render();return}
- await loadAll();subscribe()}
+ await loadAll();subscribe();syncPush()}
 async function signOut(){try{await sb.auth.signOut()}catch(e){}if(chan){sb.removeChannel(chan);chan=null}S.authed=false;S.me=null;S.events=[];S.alerts={};S.tasks=[];S.talerts={};MEMBERS={};try{localStorage.removeItem('np.cache')}catch(e){}showLogin('')}
 $('lgForm').addEventListener('submit',async e=>{e.preventDefault();const t=T(),btn=$('lgB');if(!navigator.onLine)return showLogin('noNet');btn.disabled=true;
  const{data,error}=await sb.auth.signInWithPassword({email:$('lgEm').value.trim(),password:$('lgPw').value});btn.disabled=false;
@@ -576,7 +621,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e}
  const{data}=await sb.auth.getSession();
  if(data&&data.session)enterApp(data.session);else showLogin('');
  sb.auth.onAuthStateChange((ev,sess)=>{if(ev==='SIGNED_OUT'&&S.authed){S.authed=false;showLogin('')}});
- if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r||!had)return;r=true;location.reload()})}
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r||!had)return;r=true;location.reload()})}
 })();
 
 }
